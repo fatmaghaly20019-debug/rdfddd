@@ -257,7 +257,6 @@ function App() {
                 </section>
               )}
 
-              <StatsSection isDarkMode={isDarkMode} />
               <AllResultsSection
                 isDarkMode={isDarkMode}
               />
