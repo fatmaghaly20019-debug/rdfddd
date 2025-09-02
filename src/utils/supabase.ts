@@ -24,10 +24,23 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 // دالة للتحقق من الاتصال
 export const testConnection = async () => {
   try {
+    // التحقق من وجود متغيرات البيئة أولاً
+    if (!supabaseUrl || !supabaseAnonKey) {
+      console.error('Missing Supabase configuration');
+      return false;
+    }
+
+    // إضافة timeout للطلب
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 ثانية timeout
+
     const { data, error } = await supabase
       .from('results')
       .select('*', { count: 'exact', head: true })
-      .limit(1);
+      .limit(1)
+      .abortSignal(controller.signal);
+    
+    clearTimeout(timeoutId);
     
     if (error) {
       console.error('Database connection test failed:', error);
@@ -37,7 +50,18 @@ export const testConnection = async () => {
     console.log('Database connection successful');
     return true;
   } catch (error) {
-    console.error('Database connection error:', error);
+    // التعامل مع أنواع مختلفة من الأخطاء
+    if (error instanceof Error) {
+      if (error.name === 'AbortError') {
+        console.error('Database connection timeout');
+      } else if (error.message.includes('Failed to fetch')) {
+        console.error('Network connection failed - using offline mode');
+      } else {
+        console.error('Database connection error:', error.message);
+      }
+    } else {
+      console.error('Unknown database connection error:', error);
+    }
     return false;
   }
 };
